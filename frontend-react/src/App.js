@@ -10,6 +10,13 @@ import { playAlertSound } from './utils/audioUtils';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/App.css';
 
+// Device id currently hardcoded here
+// In a future implementation, should be configurable
+const DEVICE_ID = 'arduino_001';
+
+const READ_EVERY = 3000; // ms between two readings
+const ALERT_PAUSE = 180000; // ms before the same room is warned about again
+
 function App() {
   // State for locations
   const [locations, setLocations] = useState([]);
@@ -21,10 +28,8 @@ function App() {
   const [threshold, setThreshold] = useState(75);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  // Placeholder state for current noise level
-  // ! Need to replace with real data fetching from Arduino later
-  const [currentNoiseLevel, setCurrentNoiseLevel] = useState(0);
-  const [latestData, setlatestData] = useState(null); // if something else is needed besides the sound level
+  // The latest reading of the sensor, null until the first one arrives
+  const [latestData, setlatestData] = useState(null);
 
   // Stats data state - use sessionStorage for dailyPeak
   const [dailyPeak, setDailyPeak] = useState(() => {
@@ -56,45 +61,36 @@ function App() {
   useEffect(() => {
     sessionStorage.setItem('dailyPeak', dailyPeak);
     sessionStorage.setItem('weeklyAverage', weeklyAverage);
-  }, [dailyPeak], [weeklyAverage]);
+  }, [dailyPeak, weeklyAverage]);
 
   // Gets the latest sound level data every few seconds
   useEffect(() => {
-    const interval = setInterval(() => {
-      // Device id currently hardcoded here
-      // In a future implementation, should be configurable
-      getLatestData("arduino_001")
-
-      // Update daily peak
-      //setDailyPeak(prev => Math.max(prev, randomLevel));
-
-      if (currentNoiseLevel > threshold) {
-        const now = Date.now();
-        if (!lastAlertTime || (now - lastAlertTime) >= 180000) {
-          const timeString = new Date().toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-          });
-
-          const alert = {
-            roomName: chosenLocation?.name || 'Unknown Room',
-            noiseLevel: currentNoiseLevel,
-            threshold: threshold,
-            time: timeString,
-            timestamp: now
-          };
-
-          setCurrentAlert(alert);
-          playAlertSound();
-          setAlertHistory(prev => [alert, ...prev]);
-          setLastAlertTime(now);
-        }
-      }
-    }, 3000); // Updtate every 3 seconds
+    getLatestData(DEVICE_ID);
+    const interval = setInterval(() => getLatestData(DEVICE_ID), READ_EVERY);
 
     return () => clearInterval(interval);
-  }, [threshold, lastAlertTime, chosenLocation]);
+  }, []);
+
+  // Compares every new reading with the limit, once the room and its limit are known
+  useEffect(() => {
+    if (loading || !latestData || latestData.sound_level <= threshold) return;
+
+    const now = Date.now();
+    if (lastAlertTime && now - lastAlertTime < ALERT_PAUSE) return;
+
+    const alert = {
+      roomName: chosenLocation?.name || 'Unknown Room',
+      noiseLevel: latestData.sound_level,
+      threshold: threshold,
+      time: new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+      timestamp: now
+    };
+
+    setCurrentAlert(alert);
+    playAlertSound();
+    setAlertHistory(prev => [alert, ...prev]);
+    setLastAlertTime(now);
+  }, [loading, latestData, threshold, lastAlertTime, chosenLocation]);
 
   // Load locations on mount
   useEffect(() => {
@@ -130,7 +126,6 @@ function App() {
     try {
       const response = await dataAPI.getById(deviceID);
       setlatestData(response.data);
-      setCurrentNoiseLevel(response.data.sound_level);
     } catch (error) {
       console.error('Error fetching latest data: ', error);
     }
@@ -307,7 +302,7 @@ function App() {
           {/* Right Column - Noise Meter */}
           <div className="col-lg-8">
             <NoiseMeter
-              currentLevel={currentNoiseLevel}
+              currentLevel={latestData ? latestData.sound_level : 0}
               threshold={threshold}
               roomName={chosenLocation?.name || 'No Room Selected'}
             />
