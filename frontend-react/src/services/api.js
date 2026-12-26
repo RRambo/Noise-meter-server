@@ -48,9 +48,10 @@ export const locationAPI = {
   getAll: () => api.get('/locations'),
   
   // Create a new location
-  create: (name) => api.post('/locations', { 
-    name, 
-    chosen: true 
+  create: (name, threshold) => api.post('/locations', {
+    name,
+    chosen: true,
+    threshold
   }),
   
   // Set a location as chosen

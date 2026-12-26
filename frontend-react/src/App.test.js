@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
 import { dataAPI, locationAPI } from './services/api';
 import { playAlertSound } from './utils/audioUtils';
@@ -63,4 +63,30 @@ test('waits for the room and its limit before it compares anything', async () =>
   await act(async () => answer({ data: { locations: [{ id: 1, name: 'Playroom', chosen: true, threshold: 85 }] } }));
   await seconds(10);
   expect(alerts()).toHaveLength(0);
+});
+
+test('leaves the saved limit of a room alone when the page opens', async () => {
+  render(<App />);
+  await seconds(1);
+  expect(locationAPI.updateThreshold).not.toHaveBeenCalled();
+});
+
+test('starts a new room with the limit shown on the page', async () => {
+  const { container } = render(<App />);
+  await seconds(1);
+  fireEvent.change(container.querySelector('form input'), { target: { value: 'Gym' } });
+  await act(async () => { fireEvent.submit(container.querySelector('form')); });
+  expect(locationAPI.create).toHaveBeenCalledWith('Gym', 55);
+});
+
+test.each([['let go', 'pointerUp'], ['moved with the keys', 'keyUp']])('saves the limit once when the slider is %s', async (_, event) => {
+  render(<App />);
+  await seconds(1);
+  const slider = screen.getByRole('slider');
+  fireEvent.change(slider, { target: { value: '65' } });
+  expect(locationAPI.updateThreshold).not.toHaveBeenCalled();
+
+  await act(async () => { fireEvent[event](slider); });
+  await act(async () => { fireEvent[event](slider); });
+  expect(locationAPI.updateThreshold.mock.calls).toEqual([[2, 65]]);
 });

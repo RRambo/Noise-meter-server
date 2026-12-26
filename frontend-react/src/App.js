@@ -132,31 +132,20 @@ function App() {
   }
 
   const loadLocations = async () => {
-    let newLocation
     try {
       setLoading(true);
       const response = await locationAPI.getAll();
       const locationData = response.data.locations || [];
       setLocations(locationData);
 
-      // Find the chosen location
+      // Find the chosen location and take over its limit
       const chosen = locationData.find(loc => loc.chosen);
-      newLocation = chosen
       setChosenLocation(chosen);
-      setThreshold(chosen.threshold);
+      if (chosen) setThreshold(chosen.threshold);
     } catch (error) {
       console.error('Error loading locations:', error);
     } finally {
       setLoading(false);
-    }
-    if (newLocationName !== '' || !chosenLocation) {
-      try {
-        await locationAPI.updateThreshold(newLocation.id, parseFloat(threshold));
-      } catch (error) {
-        console.error('Error updating threshold', error);
-      }
-    } else {
-      handleThresholdChange(newLocation.threshold)
     }
   };
 
@@ -209,7 +198,8 @@ function App() {
     if (!newLocationName.trim()) return;
 
     try {
-      await locationAPI.create(newLocationName.trim());
+      // A new room starts with the limit shown on the page
+      await locationAPI.create(newLocationName.trim(), threshold);
       setNewLocationName('');
       await loadLocations();
     } catch (err) {
@@ -234,7 +224,6 @@ function App() {
       console.error('Error deleting location:', err);
       alert('Failed to delete location.');
     }
-    handleThresholdUpdate(threshold)
   };
 
   const handleThresholdChange = async (newThreshold) => {
@@ -242,8 +231,13 @@ function App() {
   };
 
   const handleThresholdUpdate = async (newThreshold) => {
+    if (!chosenLocation || newThreshold === chosenLocation.threshold) return;
+
     try {
-      await locationAPI.updateThreshold(chosenLocation.id, parseFloat(newThreshold));
+      await locationAPI.updateThreshold(chosenLocation.id, newThreshold);
+      const updated = { ...chosenLocation, threshold: newThreshold };
+      setChosenLocation(updated);
+      setLocations(prev => prev.map(loc => (loc.id === updated.id ? updated : loc)));
     } catch (error) {
       console.error('Error updating threshold', error);
     }
