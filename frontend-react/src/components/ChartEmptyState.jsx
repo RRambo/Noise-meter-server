@@ -4,7 +4,7 @@ import "../styles/ChartEmptyState.css";
 export default function ChartEmptyState({ onRetry, chosenLabel, mode = "daily" }) {
   // mode "day" or "weekly"
   return (
-    <div id="chart-empty-state" className="ces-root" role="status" aria-live="polite">
+    <div className="ces-root" role="status" aria-live="polite">
       <svg
         className="ces-illustration"
         width="140"

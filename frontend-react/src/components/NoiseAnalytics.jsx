@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
+import { ComposedChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, ReferenceLine, Tooltip, ResponsiveContainer, Line } from 'recharts';
 import '../styles/NoiseAnalytics.css';
 import ChartEmptyState from './ChartEmptyState';
 
@@ -318,72 +318,72 @@ function NoiseAnalytics({ roomName, allLocations, getDailySummary, setDailyPeak,
     const canGoBack = weekOffset > -4;
     const canGoForward = weekOffset < 0;
 
+    const isDaily = activeTab !== 'weekly';
+    const limit = allLocations?.find(loc => loc.name === selectedRoom)?.threshold;
+
+    const axis = { stroke: 'none', tick: { fill: '#456264', fontSize: 15 } };
+    const inDecibels = (value) => `${value} dB`;
+    const limitLine = limit && (
+        <ReferenceLine
+            y={limit}
+            stroke="#c8402c"
+            strokeWidth={2}
+            strokeDasharray="2 6"
+            strokeLinecap="round"
+            label={{ value: `Limit ${limit}`, position: 'right', fill: '#b23422', fontSize: 15, fontWeight: 700 }}
+        />
+    );
+
     return (
-        <div className="noise-analytics-card card">
-            <div className="card-body">
-                {/* Header */}
-                <div className="analytics-header">
-                    <div>
-                        <h5 className="card-title mb-1">
-                            <span className="icon">📊</span> Noise Analysis
-                        </h5>
-                        <p className="card-subtitle text-muted">
-                            Track noise patterns to plan activities during quieter periods
-                        </p>
-                    </div>
-                    <div className="room-selector">
-                        <label className="form-label mb-1">Room</label>
-                        <select
-                            className="form-select form-select-sm"
-                            value={selectedRoom}
-                            onChange={(e) => setSelectedRoom(e.target.value)}
-                        >
-                            {allLocations && allLocations.length > 0 ? (
-                                allLocations.map(loc => (
-                                    <option key={loc.id} value={loc.name}>{loc.name}</option>
-                                ))
-                            ) : (
-                                <option>{roomName}</option>
-                            )}
-                        </select>
-                    </div>
+        <section className="noise-analytics">
+            <header className="analytics-header">
+                <div>
+                    <h2>Noise analysis</h2>
+                    <p>Track noise patterns to plan activities during quieter periods.</p>
                 </div>
-
-                {/* Tab Buttons */}
-                <div className="tab-buttons">
-                    <button
-                        className={`tab-btn ${activeTab === 'daily' || activeTab === 'firstRender' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('daily')}
-                    >
-                        Daily Analysis
-                    </button>
-                    <button
-                        className={`tab-btn ${activeTab === 'weekly' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('weekly')}
-                    >
-                        Weekly Analysis
-                    </button>
+                <div className="tab-buttons" role="group" aria-label="Period">
+                    <button type="button" aria-pressed={isDaily} onClick={() => setActiveTab('daily')}>Day</button>
+                    <button type="button" aria-pressed={!isDaily} onClick={() => setActiveTab('weekly')}>Week</button>
                 </div>
+            </header>
 
-                {/* Selectors */}
-                {activeTab === 'daily' || activeTab === 'firstRender' ? (
-                    <div className="selectors">
-                        <div className="selector-item">
-                            <label>Date</label>
+            {/* Selectors */}
+            <div className="selectors">
+                <label>
+                    Room
+                    <select
+                        className="form-select"
+                        value={selectedRoom}
+                        onChange={(e) => setSelectedRoom(e.target.value)}
+                    >
+                        {allLocations && allLocations.length > 0 ? (
+                            allLocations.map(loc => (
+                                <option key={loc.id} value={loc.name}>{loc.name}</option>
+                            ))
+                        ) : (
+                            <option>{roomName}</option>
+                        )}
+                    </select>
+                </label>
+
+                {isDaily ? (
+                    <>
+                        <label>
+                            Date
                             <input
                                 type="date"
-                                className="form-control form-control-sm"
+                                className="form-control"
                                 value={selectedDate.toISOString().split('T')[0]}
                                 onChange={(e) => {
                                     // prevent error when clearing date
                                     e.target.value === "" ? handleDateChange(new Date()) : handleDateChange(new Date(e.target.value))
                                 }}
                             />
-                        </div>
-                        <div className="selector-item">
-                            <label>Choose Day from This Week</label>
+                        </label>
+                        <label>
+                            Day of this week
                             <select
-                                className="form-select form-select-sm"
+                                className="form-select"
                                 value={currentDayOfWeek}
                                 onChange={(e) => handleDayChange(e.target.value)}
                             >
@@ -391,208 +391,92 @@ function NoiseAnalytics({ roomName, allLocations, getDailySummary, setDailyPeak,
                                     <option key={day} value={day}>{day}</option>
                                 ))}
                             </select>
-                        </div>
-                    </div>
+                        </label>
+                    </>
                 ) : (
-                    <div className="week-selector">
-                        <div className="week-label">This Week</div>
-                        <div className="week-navigation">
-                            <button
-                                className="nav-btn"
-                                onClick={() => setWeekOffset(prev => prev - 1)}
-                                disabled={!canGoBack}
-                            >
-                                &#8249;
-                            </button>
-                            <span className="week-text">{getWeekLabel()}</span>
-                            <button
-                                className="nav-btn"
-                                onClick={() => setWeekOffset(prev => prev + 1)}
-                                disabled={!canGoForward}
-                            >
-                                &#8250;
-                            </button>
-                        </div>
-                        <div className="week-range">{getWeekDateRange()}</div>
+                    <div className="week-navigation">
+                        <button
+                            type="button"
+                            onClick={() => setWeekOffset(prev => prev - 1)}
+                            disabled={!canGoBack}
+                            aria-label="Earlier week"
+                        >
+                            &#8249;
+                        </button>
+                        <p>
+                            <strong>{getWeekLabel()}</strong>
+                            {getWeekDateRange()}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setWeekOffset(prev => prev + 1)}
+                            disabled={!canGoForward}
+                            aria-label="Later week"
+                        >
+                            &#8250;
+                        </button>
                     </div>
                 )}
-
-                {/* Chart */}
-                <div className="chart-container">
-                    {activeTab === 'daily' || activeTab === 'firstRender' ? (
-                        chartData.length === 0 ? (
-                            // Overkill of an empty chart state XD
-                            <ChartEmptyState
-                                chosenLabel={selectedDate.toLocaleDateString()}
-                                mode="daily"
-                                onRetry={() => handleDateChange(new Date(selectedDate))}
-                            />
-                        ) : (
-                            <ResponsiveContainer width="100%" height={300}>
-                                <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                                    <defs>
-                                        <linearGradient id="colorAvg" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#5F9EA0" stopOpacity={0.3} />
-                                            <stop offset="95%" stopColor="#5F9EA0" stopOpacity={0.05} />
-                                        </linearGradient>
-                                    </defs>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                                    <XAxis
-                                        dataKey="time"
-                                        stroke="#666"
-                                        style={{ fontSize: '0.85rem' }}
-                                    />
-                                    <YAxis
-                                        stroke="#666"
-                                        style={{ fontSize: '0.85rem' }}
-                                        domain={[0, 100]}
-                                        label={{ value: 'Decibels (dB)', angle: -90, position: 'insideLeft', style: { fontSize: '0.85rem' } }}
-                                    />
-                                    <Tooltip
-                                        contentStyle={{
-                                            backgroundColor: 'white',
-                                            border: '1px solid #ccc',
-                                            borderRadius: '8px',
-                                            padding: '10px'
-                                        }}
-                                    />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="avgLevel"
-                                        stroke="#5F9EA0"
-                                        strokeWidth={2}
-                                        fill="url(#colorAvg)"
-                                        name="Average Level"
-                                    />
-                                    <Area
-                                        type="monotone"
-                                        dataKey="peakLevel"
-                                        stroke="#5F9EA0"
-                                        strokeWidth={2}
-                                        strokeDasharray="5 5"
-                                        fill="none"
-                                        name="Peak Level"
-                                    />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        )
-                    ) : (
-                        chartData.length === 0 ? (
-                            // Overkill of an empty chart state XD
-                            <ChartEmptyState
-                                chosenLabel={getWeekDateRange()}
-                                mode={"weekly"}
-                                onRetry={() => generateChartData()}
-                            />
-                        ) : (
-                            <>
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                                        <XAxis
-                                            dataKey="day"
-                                            stroke="#666"
-                                            style={{ fontSize: '0.85rem' }}
-                                        />
-                                        <YAxis
-                                            stroke="#666"
-                                            style={{ fontSize: '0.85rem' }}
-                                            domain={[0, 100]}
-                                            label={{ value: 'Decibels (dB)', angle: -90, position: 'insideLeft', style: { fontSize: '0.85rem' } }}
-                                        />
-                                        <Tooltip
-                                            contentStyle={{
-                                                backgroundColor: 'white',
-                                                border: '1px solid #ccc',
-                                                borderRadius: '8px',
-                                                padding: '10px'
-                                            }}
-                                        />
-                                        <Legend
-                                            wrapperStyle={{ paddingTop: '10px' }}
-                                            iconType="rect"
-                                        />
-                                        <Bar dataKey="avgNoise" fill="#81C9CC" name="Average Noise" />
-                                        <Bar dataKey="peakNoise" fill="#5F9EA0" name="Peak Noise" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-
-                                {/* Quiet Time Duration Chart */}
-                                <div className="quiet-time-section">
-                                    <h6 className="section-title">
-                                        <span className="icon">🔇</span> Quiet Time Duration (minutes)
-                                    </h6>
-                                    <ResponsiveContainer width="100%" height={200}>
-                                        <LineChart data={quietTimeData} margin={{ top: 10, right: 30, left: 0, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                                            <XAxis
-                                                dataKey="day"
-                                                stroke="#666"
-                                                style={{ fontSize: '0.85rem' }}
-                                            />
-                                            <YAxis
-                                                stroke="#666"
-                                                style={{ fontSize: '0.85rem' }}
-                                                domain={[0, 300]}
-                                            />
-                                            <Tooltip
-                                                contentStyle={{
-                                                    backgroundColor: 'white',
-                                                    border: '1px solid #ccc',
-                                                    borderRadius: '8px',
-                                                    padding: '10px'
-                                                }}
-                                            />
-                                            <Line
-                                                type="monotone"
-                                                dataKey="duration"
-                                                stroke="#5F9EA0"
-                                                strokeWidth={2}
-                                                dot={{ fill: '#5F9EA0', r: 4 }}
-                                            />
-                                        </LineChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </>
-                        )
-                    )}
-                </div>
-
-                {/* Legend for Daily */}
-                {activeTab === 'daily' && (
-                    <div className="chart-legend">
-                        <div className="legend-item">
-                            <span className="legend-line solid"></span>
-                            <span>Average Level</span>
-                        </div>
-                        <div className="legend-item">
-                            <span className="legend-line dashed"></span>
-                            <span>Peak Level</span>
-                        </div>
-                    </div>
-                )}
-                {activeTab === 'firstRender' && (
-                    <div className="chart-legend">
-                        <div className="legend-item">
-                            <span className="legend-line solid"></span>
-                            <span>Average Level</span>
-                        </div>
-                        <div className="legend-item">
-                            <span className="legend-line dashed"></span>
-                            <span>Peak Level</span>
-                        </div>
-                    </div>
-                )}
-
-                {/* Planning Tip */}
-                <div className="planning-tip">
-                    <strong>💡 Planning Tip:</strong> {activeTab === 'daily'
-                        ? 'Schedule quiet activities (story time, nap time) during naturally quieter periods and active play during peak energy times.'
-                        : 'The day showing the longest quiet periods and lowest average noise usually is ideal for introducing new concepts or activities requiring focus. The day with higher energy levels is perfect for group activities and celebrations.'}
-                    {/* put template tips here */}
-                </div>
             </div>
-        </div>
+
+            {/* Chart */}
+            {chartData.length === 0 ? (
+                // Overkill of an empty chart state XD
+                <ChartEmptyState
+                    chosenLabel={isDaily ? selectedDate.toLocaleDateString() : getWeekDateRange()}
+                    mode={isDaily ? 'daily' : 'weekly'}
+                    onRetry={() => generateChartData()}
+                />
+            ) : (
+                <>
+                    <p className="chart-legend">
+                        <span className="legend-average">Average</span>
+                        <span className="legend-peak">Highest</span>
+                    </p>
+                    <ResponsiveContainer width="100%" height={320}>
+                        {isDaily ? (
+                            <ComposedChart data={chartData} margin={{ top: 12, right: 72, left: 0, bottom: 0 }}>
+                                <CartesianGrid vertical={false} stroke="#dbe9e8" />
+                                <XAxis dataKey="time" {...axis} padding={{ left: 28, right: 28 }} />
+                                <YAxis {...axis} domain={[30, 110]} ticks={[30, 50, 70, 90, 110]} unit=" dB" width={64} />
+                                <Tooltip formatter={inDecibels} />
+                                <Area type="monotone" dataKey="avgLevel" stroke="#5f9ea0" strokeWidth={4} fill="#5f9ea0" fillOpacity={0.22} name="Average" />
+                                <Line type="monotone" dataKey="peakLevel" stroke="#1d5457" strokeWidth={2} dot={{ r: 5, fill: '#1d5457' }} name="Highest" />
+                                {limitLine}
+                            </ComposedChart>
+                        ) : (
+                            <BarChart data={chartData} barGap={4} barSize={36} margin={{ top: 12, right: 72, left: 0, bottom: 0 }}>
+                                <CartesianGrid vertical={false} stroke="#dbe9e8" />
+                                <XAxis dataKey="day" {...axis} />
+                                <YAxis {...axis} domain={[0, 120]} ticks={[0, 30, 60, 90, 120]} unit=" dB" width={64} />
+                                <Tooltip formatter={inDecibels} cursor={{ fill: '#e4f0ef' }} />
+                                <Bar dataKey="avgNoise" fill="#5f9ea0" radius={[8, 8, 0, 0]} name="Average" />
+                                <Bar dataKey="peakNoise" fill="#1d5457" radius={[8, 8, 0, 0]} name="Highest" />
+                                {limitLine}
+                            </BarChart>
+                        )}
+                    </ResponsiveContainer>
+
+                    {/* Quiet Time Duration */}
+                    {!isDaily && (
+                        <dl className="quiet-time">
+                            <dt>Quiet time</dt>
+                            {quietTimeData.map(({ day, duration }) => (
+                                <dd key={day}>{day.slice(0, 3)} <strong>{duration} min</strong></dd>
+                            ))}
+                        </dl>
+                    )}
+                </>
+            )}
+
+            {/* Planning Tip */}
+            <p className="planning-tip">
+                {isDaily
+                    ? 'Schedule quiet activities (story time, nap time) during naturally quieter periods and active play during peak energy times.'
+                    : 'The day showing the longest quiet periods and lowest average noise usually is ideal for introducing new concepts or activities requiring focus. The day with higher energy levels is perfect for group activities and celebrations.'}
+                {/* put template tips here */}
+            </p>
+        </section>
     );
 }
 

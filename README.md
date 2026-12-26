@@ -16,12 +16,12 @@ This repository contains:
 - CORS enabled for React development
 
 ### Frontend
-- **Real-time Monitoring**: Circular meter with color-coded status (Quiet/Moderate/Loud)
+- **Real-time Monitoring**: Circular meter, the last minute as bars, and a field that changes color with the state of the room (Quiet/Lively/Too loud)
 - **Alert System**: Toast notifications + alert history with 3-minute cooldown
 - **Statistics Dashboard**: Daily peak, weekly average, current monitoring status
-- **Analytics Charts**: Daily/weekly noise patterns with independent room selection
+- **Analytics Charts**: Daily/weekly noise patterns with the limit of the room, independent room selection
 - **Location Management**: Add/delete rooms, set active monitoring location
-- **Settings**: Adjustable threshold with localStorage persistence
+- **Settings**: Adjustable threshold, saved for each room on the server
 
 ## Technology Stack
 

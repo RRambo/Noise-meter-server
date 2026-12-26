@@ -1,119 +1,93 @@
 import React from 'react';
+import { noiseState, shareBetween } from '../utils/noiseState';
 import '../styles/NoiseMeter.css';
 
-function NoiseMeter({ currentLevel, threshold, roomName }) {
-  // Calculate percentage for the circular progress
-  const percentage = Math.min((currentLevel / 120) * 100, 100);
+// The gauge is three quarters of a circle, open at the bottom, and runs from 30 to 120 dB
+const CENTRE = 160;
+const RADIUS = 128;
+const STROKE = 32;
+const START = 135;
+const SWEEP = 270;
+const onGauge = (level) => shareBetween(level, 30, 120);
 
-  // Determine status based on level vs threshold
-  const getStatus = () => {
-    if (currentLevel < threshold * 0.7) {
-      return { label: 'Quiet', color: '#5F9EA0', bgColor: '#E0F2F1' };
-    } else if (currentLevel < threshold) {
-      return { label: 'Moderate', color: '#FFA726', bgColor: '#FFF3E0' };
-    } else {
-      return { label: 'Loud', color: '#EF5350', bgColor: '#FFEBEE' };
-    }
-  };
+const pointAt = (share, radius) => {
+  const angle = ((START + SWEEP * share) * Math.PI) / 180;
+  return [CENTRE + radius * Math.cos(angle), CENTRE + radius * Math.sin(angle)];
+};
 
-  const status = getStatus();
+const ARC = `M${pointAt(0, RADIUS).join(' ')}A${RADIUS} ${RADIUS} 0 1 1 ${pointAt(1, RADIUS).join(' ')}`;
 
-  // SVG circle parameters
-  const size = 280;
-  const strokeWidth = 20;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (percentage / 100) * circumference;
+// The bars show the range a room really moves in, so a rise is easy to see
+const barHeight = (level) => 14 + shareBetween(level, 40, 90) * 86;
+
+function NoiseMeter({ currentLevel, threshold, roomName, recentLevels, slots }) {
+  const state = noiseState(currentLevel, threshold);
+  const level = currentLevel === null ? null : Math.round(currentLevel);
+  const difference = level === null ? 0 : Math.abs(Math.round(level - threshold));
+
+  const limitAt = onGauge(threshold);
+  const [x1, y1] = pointAt(limitAt, RADIUS - STROKE / 2 - 5);
+  const [x2, y2] = pointAt(limitAt, RADIUS + STROKE / 2);
+  const [labelX, labelY] = pointAt(limitAt, RADIUS - STROKE / 2 - 19);
+
+  // The newest reading stands at the right end, the caption close above the first bars
+  const bars = [...Array(slots - recentLevels.length).fill(0), ...recentLevels].map(barHeight);
+  const captionAt = Math.max(...bars.slice(0, 6));
 
   return (
-    <div className="noise-meter-card card">
-      <div className="card-body">
-        {/* Header */}
-        <div className="d-flex justify-content-between align-items-center mb-4">
-          <h5 className="card-title mb-0">Current Noise Level</h5>
-          <span className="room-badge">{roomName}</span>
+    <section className={`noise-meter ${state.key}`}>
+      <div className="noise-meter-inner">
+        <header>
+          <h1>Kindergarten Noise Meter</h1>
+          <p>{roomName}</p>
+        </header>
+
+        <svg
+          className="gauge"
+          viewBox="16 16 288 252"
+          role="img"
+          aria-label={level === null ? 'No reading from the sensor yet' : `${level} decibels, the limit is ${threshold}`}
+        >
+          <path className="gauge-track" d={ARC} strokeWidth={STROKE} />
+          {level !== null && (
+            <path
+              className="gauge-level"
+              d={ARC}
+              strokeWidth={STROKE}
+              pathLength="100"
+              strokeDasharray={`${onGauge(level) * 100} 200`}
+            />
+          )}
+          <line className="gauge-limit-gap" x1={x1} y1={y1} x2={x2} y2={y2} />
+          <line className="gauge-limit" x1={x1} y1={y1} x2={x2} y2={y2} />
+          <text className="gauge-limit-label" x={labelX} y={labelY}>{threshold}</text>
+          <text className="gauge-number" x={CENTRE} y={CENTRE + 10}>{level === null ? '–' : level}</text>
+          <text className="gauge-unit" x={CENTRE} y={CENTRE + 68}>dB</text>
+        </svg>
+
+        <div className="noise-meter-words">
+          <p className="noise-meter-state" role="status">{state.label}</p>
+          <p className="noise-meter-difference">
+            {level === null
+              ? 'No reading from the sensor yet'
+              : difference === 0
+                ? `Right at the limit of ${threshold} dB`
+                : `${difference} dB ${level > threshold ? 'over' : 'under'} the limit of ${threshold} dB`}
+          </p>
         </div>
 
-        {/* Circular Meter */}
-        <div className="meter-container">
-          <svg width={size} height={size} className="circular-meter">
-            {/* Background circle */}
-            <circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              stroke="#e0e0e0"
-              strokeWidth={strokeWidth}
-            />
-
-            {/* Progress circle */}
-            <circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              stroke={status.color}
-              strokeWidth={strokeWidth}
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              strokeLinecap="round"
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-              style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-            />
-
-            {/* Threshold line */}
-            <line
-              x1={size / 2 + (radius - strokeWidth / 2) * Math.cos((threshold / 120) * 2 * Math.PI - Math.PI / 2)}
-              y1={size / 2 + (radius - strokeWidth / 2) * Math.sin((threshold / 120) * 2 * Math.PI - Math.PI / 2)}
-              x2={size / 2 + (radius + strokeWidth / 2) * Math.cos((threshold / 120) * 2 * Math.PI - Math.PI / 2)}
-              y2={size / 2 + (radius + strokeWidth / 2) * Math.sin((threshold / 120) * 2 * Math.PI - Math.PI / 2)}
-              stroke="#FF0000"
-              strokeWidth="5"
-            />
-          </svg>
-
-          {/* Center content */}
-          <div className="meter-content">
-            <div className="sound-icon">🔊</div>
-            <div className="noise-level">{currentLevel}</div>
-            <div className="noise-unit">dB</div>
-          </div>
-
-          {/* Status badge below meter */}
-          <div className="status-badge-container">
+        <div className="recent" aria-hidden="true">
+          <p style={{ bottom: `${captionAt}%` }}>Last minute</p>
+          {bars.map((height, index) => (
             <span
-              className="status-badge"
-              style={{
-                backgroundColor: status.bgColor,
-                color: status.color
-              }}
-            >
-              {status.label}
-            </span>
-          </div>
+              key={index}
+              className={height > barHeight(threshold) ? 'over' : undefined}
+              style={{ height: `${height}%` }}
+            />
+          ))}
         </div>
-
-        {/* Info Row 
-        <div className="info-row">
-          <div className="info-item">
-            <div className="info-label">Threshold</div>
-            <div className="info-value">{threshold} dB</div>
-          </div>
-          <div className="info-divider"></div>
-          <div className="info-item">
-            <div className="info-label">Status</div>
-            <div className="info-value">{status.label}</div>
-          </div>
-          <div className="info-divider"></div>
-          <div className="info-item">
-            <div className="info-label">Level</div>
-            <div className="info-value">{currentLevel} dB</div>
-          </div>
-        </div>
-        */}
       </div>
-    </div>
+    </section>
   );
 }
 

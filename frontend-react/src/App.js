@@ -16,6 +16,7 @@ const DEVICE_ID = 'arduino_001';
 
 const READ_EVERY = 3000; // ms between two readings
 const ALERT_PAUSE = 180000; // ms before the same room is warned about again
+const RECENT_READINGS = 20; // one minute of readings
 
 function App() {
   // State for locations
@@ -30,6 +31,7 @@ function App() {
 
   // The latest reading of the sensor, null until the first one arrives
   const [latestData, setlatestData] = useState(null);
+  const [recentLevels, setRecentLevels] = useState([]);
 
   // Stats data state - use sessionStorage for dailyPeak
   const [dailyPeak, setDailyPeak] = useState(() => {
@@ -126,6 +128,7 @@ function App() {
     try {
       const response = await dataAPI.getById(deviceID);
       setlatestData(response.data);
+      setRecentLevels(prev => [...prev, response.data.sound_level].slice(-RECENT_READINGS));
     } catch (error) {
       console.error('Error fetching latest data: ', error);
     }
@@ -262,56 +265,37 @@ function App() {
     <div className="app-container">
       {/*Alert*/}
       <AlertToast alert={currentAlert} onClose={handleCloseToast} />
-      {/* Header */}
-      <header className="app-header text-center mb-4">
-        <h1 className="app-title">Kindergarten Noise Meter</h1>
-        <p className="app-subtitle text-muted">
-          Monitor and analyze classroom noise levels
-        </p>
-      </header>
 
-      {/* Main Content Grid */}
-      <div className="container-fluid">
-        <div className="row g-4">
-          {/* Left Column - Settings */}
-          <div className="col-lg-4">
-            <SettingsPanel
-              locations={locations}
-              chosenLocation={chosenLocation}
-              onLocationAdd={handleAddLocation}
-              newLocationName={newLocationName}
-              setNewLocationName={setNewLocationName}
-              onLocationChange={handleLocationChange}
-              onLocationDelete={handleDeleteLocation}
-              isDropdownOpen={isDropdownOpen}
-              setIsDropdownOpen={setIsDropdownOpen}
-              threshold={threshold}
-              onThresholdChange={handleThresholdChange}
-              onThresholdUpdate={handleThresholdUpdate}
-            />
-            {/* Alert History */}
-            <AlertHistory alerts={alertHistory} />
-          </div>
+      <NoiseMeter
+        currentLevel={latestData ? latestData.sound_level : null}
+        threshold={threshold}
+        roomName={chosenLocation?.name || 'No room chosen'}
+        recentLevels={recentLevels}
+        slots={RECENT_READINGS}
+      />
 
-          {/* Right Column - Noise Meter */}
-          <div className="col-lg-8">
-            <NoiseMeter
-              currentLevel={latestData ? latestData.sound_level : 0}
-              threshold={threshold}
-              roomName={chosenLocation?.name || 'No Room Selected'}
-            />
-          </div>
-        </div>
-
-        {/* Statistics Cards */}
-        <div className="mt-4">
-          <StatsCards
-            dailyPeak={dailyPeak}
-            weeklyAverage={weeklyAverage}
-            monitoringRoom={chosenLocation?.name || 'None'}
-          // isActive={!!chosenLocation}
-          // Though this attribute is in the prototype design, I didn't find it useful for now, in application.
+      <main className="page">
+        <div className="panels">
+          <SettingsPanel
+            locations={locations}
+            chosenLocation={chosenLocation}
+            onLocationAdd={handleAddLocation}
+            newLocationName={newLocationName}
+            setNewLocationName={setNewLocationName}
+            onLocationChange={handleLocationChange}
+            onLocationDelete={handleDeleteLocation}
+            isDropdownOpen={isDropdownOpen}
+            setIsDropdownOpen={setIsDropdownOpen}
+            threshold={threshold}
+            onThresholdChange={handleThresholdChange}
+            onThresholdUpdate={handleThresholdUpdate}
           />
+
+          {/* Alert History */}
+          <AlertHistory alerts={alertHistory} />
+
+          {/* Statistics Cards */}
+          <StatsCards dailyPeak={dailyPeak} weeklyAverage={weeklyAverage} />
         </div>
 
         <NoiseAnalytics roomName={chosenLocation?.name || 'None'}
@@ -321,11 +305,9 @@ function App() {
           getWeeklySummary={getWeeklySummary}
           setWeeklyAverage={setWeeklyAverage}
         />
-      </div>
+      </main>
     </div>
-
   );
-
 }
 
 export default App;

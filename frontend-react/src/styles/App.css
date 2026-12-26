@@ -1,61 +1,112 @@
-/* Main container */
-.app-container {
-  min-height: 100vh;
-  background-color: #f0f8ff;
-  padding: 2rem 1rem;
+:root {
+  --ink: #12383a;
+  --ink-soft: #456264;
+  --paper: #f4faf9;
+  --tint: #d9e9e8;
+  --teal-deep: #23676a;
+  --loud: #c8402c;
+  --side: clamp(1.25rem, 4vw, 3.5rem);
+  --content: 1240px;
+  /* the gauge and the settings share the first column */
+  --first-column: minmax(260px, 400px);
+  --column-gap: clamp(2rem, 7vw, 6.5rem);
 }
 
-@media (min-width: 768px) {
-  .app-container {
-    padding: 3rem 2rem;
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'M PLUS Rounded 1c', 'Segoe UI', sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+strong {
+  font-weight: 800;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.page {
+  max-width: calc(var(--content) + 2 * var(--side));
+  margin: 0 auto;
+  padding: 2.5rem var(--side) 4rem;
+}
+
+.page h2 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: var(--first-column) 1fr auto;
+  gap: 2.5rem var(--column-gap);
+}
+
+@media (max-width: 860px) {
+  .panels {
+    grid-template-columns: 1fr;
   }
 }
 
-/* Header styles */
-.app-header {
-  margin-bottom: 2rem;
+/* Fields and buttons, the same everywhere on the page */
+.page .form-select,
+.page .form-control {
+  min-height: 48px;
+  border: 2px solid #7ba3a4;
+  border-radius: 14px;
+  background-color: #ffffff;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
 }
 
-.app-title {
-  color: #5F9EA0;
-  /* text-shadow: rgb(130, 182, 243) 1px 1px; */
-  /* Need: I felt that the title could be bit more fancy but didn't know how */
-  font-size: 2rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+.page .form-range {
+  height: 40px;
 }
 
-.app-subtitle {
-  font-size: 1rem;
-  color: #6c757d;
+.page .form-range::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 6px;
+  background: #b9d3d2;
 }
 
-/* Card styles */
-.card {
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: none;
-  background-color: white;
+.page .form-range::-moz-range-track {
+  height: 12px;
+  border-radius: 6px;
+  background: #b9d3d2;
 }
 
-/* Remove default margins */
-body {
-  margin: 0;
-  padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.page .form-range::-webkit-slider-thumb {
+  width: 32px;
+  height: 32px;
+  margin-top: -10px;
+  background: var(--teal-deep);
 }
 
-/* Bootstrap grid adjustments */
-.container-fluid {
-  max-width: 1400px;
-  margin: 0 auto;
+.page .form-range::-moz-range-thumb {
+  width: 32px;
+  height: 32px;
+  background: var(--teal-deep);
 }
 
-.row {
-  margin-left: 0;
-  margin-right: 0;
+.button {
+  min-height: 48px;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--teal-deep);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.button:hover {
+  background: #1a5053;
 }
