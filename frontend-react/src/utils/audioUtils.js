@@ -4,7 +4,7 @@
 export const playAlertSound = () => {
   try {
     // Method 1: Try to play custom audio file
-    const audio = new Audio('./public/alert.wav');
+    const audio = new Audio(`${process.env.PUBLIC_URL}/alert.wav`);
     audio.volume = 1.0; // 100% volume
     audio.play().catch((error) => {
       console.warn('Failed to play custom alert sound:', error);
