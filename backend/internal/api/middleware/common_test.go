@@ -8,8 +8,8 @@ import (
 
 func TestCommonInvalidContentType(t *testing.T) {
 
-	// * Our id does not need to be valid, as we are only testing the content type *
-	req, err := http.NewRequest("GET", "/data/0", nil)
+	// * Only requests with a body are checked, so this one is a POST *
+	req, err := http.NewRequest("POST", "/data", nil)
 	if err != nil {
 		t.Fatalf("Error creating request: %v", err)
 	}

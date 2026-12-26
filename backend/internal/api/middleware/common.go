@@ -29,6 +29,9 @@ func CommonMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
+		// Every answer of the API is JSON
+		w.Header().Set("Content-Type", "application/json")
+
 		// Only check Content-Type for requests with body (POST, PUT, PATCH)
 		if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch {
 			if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
