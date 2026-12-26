@@ -32,8 +32,8 @@ double threshold = 80.0;   // Threshold in dB
 WiFiClient wifi;
 HttpClient client = HttpClient(wifi, server, port);
 
-const char* username = "kids_noisemeter_admin";
-const char* passwordAuth = "passwordkids";
+const char* username = "YOUR_USERNAME";
+const char* passwordAuth = "YOUR_PASSWORD";
 
 unsigned long lastThresholdFetch = 0;
 const unsigned long thresholdFetchInterval = 10UL * 1000UL;

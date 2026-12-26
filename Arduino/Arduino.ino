@@ -2,6 +2,7 @@
 #include <ArduinoHttpClient.h>
 #include <ArduinoJson.h>
 #include <math.h>
+#include "arduino_secrets.h" // Wi-Fi and API login, see arduino_secrets.example.h
 
 // waiting for testing
 
@@ -21,8 +22,8 @@ String base64Encode(String input);
 // ---------------------------------
 
 // ===== Wi-Fi & Server =====
-const char* ssid = "_";           // Used wifi username
-const char* password = "_";       // Used wifi password
+const char* ssid = SECRET_WIFI_NAME;
+const char* password = SECRET_WIFI_PASSWORD;
 char server[] = "_._._._";        // Server IP Address
 int port = 8080;
 
@@ -39,8 +40,8 @@ WiFiClient wifi;
 HttpClient client = HttpClient(wifi, server, port);
 
 // ===== Authentication =====
-const char* username = "kids_noisemeter_admin";
-const char* passwordAuth = "passwordkids";
+const char* username = SECRET_API_USER;
+const char* passwordAuth = SECRET_API_PASSWORD;
 
 // ===== LED spike logic =====
 unsigned long ledOnUntil = 0;

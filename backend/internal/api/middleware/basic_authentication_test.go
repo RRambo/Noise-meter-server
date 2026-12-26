@@ -132,3 +132,47 @@ func TestBasicAuthInvalidCredentials(t *testing.T) {
 	}
 
 }
+
+// * Test: The login from the environment opens the API, any other does not
+func TestBasicAuthLoginFromEnvironment(t *testing.T) {
+
+	t.Setenv(UserVariable, "teacher")
+	t.Setenv(PasswordVariable, "blue-bicycle")
+
+	tests := []struct {
+		username, password string
+		expected           int
+	}{
+		{"teacher", "blue-bicycle", http.StatusOK},
+		{"teacher", "red-bicycle", http.StatusUnauthorized},
+		{"parent", "blue-bicycle", http.StatusUnauthorized},
+		{"", "", http.StatusUnauthorized},
+	}
+
+	handler := BasicAuthenticationMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+
+	for _, test := range tests {
+		req := httptest.NewRequest(http.MethodGet, "/data/0", nil)
+		req.SetBasicAuth(test.username, test.password)
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+
+		if rr.Code != test.expected {
+			t.Errorf("Login as %q with %q: expected status code %d, got %d", test.username, test.password, test.expected, rr.Code)
+		}
+	}
+}
+
+// * Test: Without a configured login the server says so, and nobody gets in, not even with an empty one
+func TestBasicAuthWithoutConfiguredLogin(t *testing.T) {
+
+	t.Setenv(UserVariable, "teacher")
+	t.Setenv(PasswordVariable, "")
+
+	if err := CheckLogin(); err == nil {
+		t.Error("Expected an error about the missing password")
+	}
+	if validateUser("teacher", "") {
+		t.Error("An empty password should not open the API")
+	}
+}

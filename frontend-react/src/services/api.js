@@ -3,11 +3,11 @@ import axios from 'axios';
 // Create axios instance with base configuration
 const api = axios.create({
   baseURL: '/api',
+  // The login lies in .env, see .env.example
   auth: {
-    username: 'kids_noisemeter_admin',
-    password: 'passwordkids'
+    username: process.env.REACT_APP_API_USER,
+    password: process.env.REACT_APP_API_PASSWORD
   }
-  // Mind that this auth still needs futuer extensions.
 });
 
 // Add request interceptor to handle Content-Type header

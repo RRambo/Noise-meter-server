@@ -22,8 +22,8 @@ WiFiClient wifi;
 HttpClient client = HttpClient(wifi, server, port);
 
 // ===== Authentication =====
-const char* username = "kids_noisemeter_admin"; 
-const char* passwordAuth = "passwordkids";
+const char* username = "YOUR_USERNAME"; 
+const char* passwordAuth = "YOUR_PASSWORD";
 
 // ===== Variables for 1-hour average =====
 float runningAverage = 0;

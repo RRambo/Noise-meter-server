@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"goapi/internal/api/middleware"
 	"goapi/internal/api/repository/DAL/SQLite"
 	"goapi/internal/api/server"
 	"goapi/internal/api/service"
@@ -41,6 +42,10 @@ func main() {
 
 	// * Create a logger and database connection *
 	logger := NewSimpleLogger("production.log")
+	if err := middleware.CheckLogin(); err != nil {
+		logger.Println("Error in the configuration:", err)
+		return
+	}
 	db, err := SQLite.NewSqlite("production.db")
 	if err != nil {
 		logger.Println("Error setting up database:", err)

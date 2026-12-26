@@ -23,6 +23,7 @@ production.db
 *.hex
 *.bin
 *.o
+arduino_secrets.h
 
 # ----------------------
 # Go backend

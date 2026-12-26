@@ -41,8 +41,8 @@ WiFiClient wifi;
 HttpClient client = HttpClient(wifi, server, port);
 
 // ===== Authentication =====
-const char* username = "kids_noisemeter_admin";
-const char* passwordAuth = "passwordkids";
+const char* username = "YOUR_USERNAME";
+const char* passwordAuth = "YOUR_PASSWORD";
 
 // ===== LED spike logic =====
 unsigned long ledOnUntil = 0;

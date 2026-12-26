@@ -1,8 +1,11 @@
 package middleware
 
 import (
+	"crypto/subtle"
 	"encoding/base64"
+	"fmt"
 	"net/http"
+	"os"
 	"strings"
 )
 
@@ -61,10 +64,29 @@ func BasicAuthenticationMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func validateUser(username, password string) bool {
+// Environment variables that hold the login of the API
+const (
+	UserVariable     = "NOISE_METER_USER"
+	PasswordVariable = "NOISE_METER_PASSWORD"
+)
 
-	// ! This is a dummy implementation, replace this with real authentication logic
-	// Need to do this still.
-	// By now I still leave it like this for testing. But changed the username and password.
-	return username == "kids_noisemeter_admin" && password == "passwordkids"
+// CheckLogin returns an error if the server is started without a login
+func CheckLogin() error {
+	for _, name := range []string{UserVariable, PasswordVariable} {
+		if os.Getenv(name) == "" {
+			return fmt.Errorf("the environment variable %s is not set", name)
+		}
+	}
+	return nil
+}
+
+func validateUser(username, password string) bool {
+	if CheckLogin() != nil {
+		return false
+	}
+
+	// * Both are always compared, in constant time, so the answer gives nothing away about either
+	sameUser := subtle.ConstantTimeCompare([]byte(username), []byte(os.Getenv(UserVariable)))
+	samePassword := subtle.ConstantTimeCompare([]byte(password), []byte(os.Getenv(PasswordVariable)))
+	return sameUser&samePassword == 1
 }

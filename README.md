@@ -59,6 +59,8 @@ Run backend and frontend separately with hot-reload enabled.
 **Terminal 1 - Backend:**
 ```bash
 cd backend/cmd/api
+export NOISE_METER_USER=...      # PowerShell: $env:NOISE_METER_USER = "..."
+export NOISE_METER_PASSWORD=...  # PowerShell: $env:NOISE_METER_PASSWORD = "..."
 go run main.go
 # Server runs on http://localhost:8080
 ```
@@ -91,9 +93,7 @@ That's why we are using access at **http://localhost:3000** in development now.
 
 ### Authentication
 
-All endpoints require Basic Authentication:
-- **Username:** `kids_noisemeter_admin`
-- **Password:** `passwordkids`
+All endpoints require Basic Authentication with the login described under [Login](#login).
 
 ### Endpoints
 
@@ -134,7 +134,7 @@ All endpoints require Basic Authentication:
 
 ```bash
 curl -X POST http://localhost:8080/api/data \
-  -u kids_noisemeter_admin:passwordkids \
+  -u "$NOISE_METER_USER:$NOISE_METER_PASSWORD" \
   -H "Content-Type: application/json" \
   -d '{
     "device_id": "arduino_001",
@@ -152,7 +152,7 @@ curl -X POST http://localhost:8080/api/data \
 
 ```bash
 curl -X POST http://localhost:8080/api/locations \
-  -u kids_noisemeter_admin:passwordkids \
+  -u "$NOISE_METER_USER:$NOISE_METER_PASSWORD" \
   -H "Content-Type: application/json" \
   -d '{ "name": "PlayRoom_A", "chosen": true }'
 ```
@@ -161,7 +161,7 @@ curl -X POST http://localhost:8080/api/locations \
 
 ```bash
 curl -X PUT http://localhost:8080/api/locations/1 \
-  -u kids_noisemeter_admin:passwordkids \
+  -u "$NOISE_METER_USER:$NOISE_METER_PASSWORD" \
   -H "Content-Type: application/json"
 ```
 
@@ -225,22 +225,19 @@ frontend-react/src/
 - **measure_time:** Auto current timestamp if not provided
 - **description:** Optional text
 
-## Authentication Configuration
+## Login
 
-**Backend** (`backend/internal/api/middleware/basic_authentication.go`):
-```go
-func validateUser(username, password string) bool {
-    return username == "YOUR_USERNAME" && password == "YOUR_PASSWORD"
-}
-```
+The login is not part of the code. Choose a username and a password and give them to the three parts of the system:
 
-**Frontend** (`frontend-react/src/services/api.js`):
-```javascript
-auth: {
-  username: 'YOUR_USERNAME',
-  password: 'YOUR_PASSWORD'
-}
-```
+| Part | Where |
+|------|-------|
+| Backend | the environment variables `NOISE_METER_USER` and `NOISE_METER_PASSWORD` |
+| Frontend | `frontend-react/.env`, copied from `.env.example` |
+| Arduino | `Arduino/arduino_secrets.h`, copied from `arduino_secrets.example.h` |
+
+Git ignores both files. The backend does not start without a login.
+
+The built page contains the login, so serve it inside the kindergarten's own network only.
 
 ### Database Location
 - File: `backend/cmd/api/production.db`
@@ -309,13 +306,10 @@ Noise-meter-server/
 
 - [ ] WebSocket integration for real-time data streaming
 - [ ] Historical data export (CSV/PDF)
-- [ ] Alert notifications when threshold exceeded
 - [ ] Toggle button for alerts/notifications
 - [ ] Multi-room comparison view
 - [ ] Teacher activity correlation analysis
 - [ ] JWT authentication replacement
-- [ ] Environment variable configuration
-- [ ] Unit tests for React components
 - [ ] reload button for refreshing all the displayed data
 
 ## License
